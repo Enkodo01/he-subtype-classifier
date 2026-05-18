@@ -1,0 +1,10 @@
+                 precision    recall  f1-score   support
+
+      Luminal A     0.4783    0.3438    0.4000        32
+      Luminal B     0.3000    0.2195    0.2535        41
+        HER2(+)     0.4375    0.2333    0.3043        30
+Triple negative     0.1875    0.6429    0.2903        14
+
+       accuracy                         0.3077       117
+      macro avg     0.3508    0.3599    0.3120       117
+   weighted avg     0.3705    0.3077    0.3110       117

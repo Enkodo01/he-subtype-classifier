@@ -1,0 +1,12 @@
+torch>=2.0
+torchvision>=0.15
+numpy
+pandas
+pillow
+scikit-learn
+tqdm
+matplotlib
+
+# Dev (used by tests + CI; safe to skip for inference-only installs)
+pytest
+ruff

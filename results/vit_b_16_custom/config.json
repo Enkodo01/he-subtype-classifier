@@ -1,0 +1,19 @@
+{
+  "arch": "vit_b_16_custom",
+  "data_dir": "dataset/train_data",
+  "labels": "dataset/train_labels.csv",
+  "output_dir": "runs/vit_b_16_custom",
+  "image_size": 224,
+  "sampling": "bbox",
+  "batch_size": 16,
+  "epochs": 12,
+  "lr": 5e-05,
+  "weight_decay": 0.0001,
+  "grad_clip": 1.0,
+  "patience": 8,
+  "val_fraction": 0.2,
+  "num_workers": 0,
+  "seed": 42,
+  "device": "cpu",
+  "no_class_weights": false
+}

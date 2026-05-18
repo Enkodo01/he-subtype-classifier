@@ -1,0 +1,36 @@
+# Data (private)
+dataset/
+
+# Trained weights, predictions, transient training logs
+*.pth
+*.pt
+submission*.csv
+checkpoints/
+runs/
+runs_*.log
+
+# Committed evaluation artifacts are kept in results/ but exclude any heavy
+# files that may sneak in (e.g. backup checkpoints).
+results/**/*.pth
+results/**/*.pt
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+env/
+.pytest_cache/
+.ruff_cache/
+
+# Jupyter
+.ipynb_checkpoints/
+*.ipynb
+
+# OS / editors
+.DS_Store
+.idea/
+.vscode/
+.claude/
+*.swp

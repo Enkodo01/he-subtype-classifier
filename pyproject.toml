@@ -1,0 +1,25 @@
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+
+[tool.ruff.lint]
+# E/F: pycodestyle/pyflakes essentials. I: import sorting.
+# W: extra style. UP: pyupgrade. Keep the set tight on purpose — this is a
+# small repo and over-aggressive linting just creates noise.
+select = ["E", "F", "I", "W", "UP"]
+ignore = [
+    "E501",  # line length is enforced by ruff format, not the linter
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["E501"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra -q"
+filterwarnings = [
+    # torchvision occasionally emits these when downloading weights or
+    # initializing nondeterministic ops; not actionable in tests.
+    "ignore::UserWarning",
+    "ignore::DeprecationWarning",
+]
