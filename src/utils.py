@@ -38,7 +38,7 @@ def class_weights(labels: list[int], num_classes: int = 4) -> torch.Tensor:
     """Inverse-frequency weights for CrossEntropyLoss.
 
     The training set is quite imbalanced (Triple negative is ~10% of the
-    samples) so we weight the loss instead of resampling — keeps the data
+    samples) so we weight the loss instead of resampling - keeps the data
     pipeline simple and worked well enough in practice.
     """
     counts = np.bincount(labels, minlength=num_classes).astype(np.float64)

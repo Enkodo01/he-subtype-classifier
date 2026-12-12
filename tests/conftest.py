@@ -44,7 +44,7 @@ def synthetic_dataset(tmp_path: Path):
 
     n = 6
     img_size = (300, 240)        # (width, height)
-    fg_bbox = (50, 40, 250, 200)  # (left, top, right, bottom) — 200×160
+    fg_bbox = (50, 40, 250, 200)  # (left, top, right, bottom) - 200×160
 
     for i in range(n):
         name = f"img_{i:04d}.png"
@@ -57,7 +57,7 @@ def synthetic_dataset(tmp_path: Path):
         w.writerow(["sample_index", "label"])
         for i in range(n):
             w.writerow([f"img_{i:04d}.png", CLASSES[i % 4]])
-        # One orphan row, no matching image — the dataset must drop it.
+        # One orphan row, no matching image - the dataset must drop it.
         w.writerow(["img_9999.png", "Luminal A"])
 
     return {

@@ -1,7 +1,7 @@
 """Vision Transformer (ViT-B/16) from scratch.
 
 Reimplementation of the original ViT (Dosovitskiy et al., 2020) using only
-`nn.Linear`, `nn.LayerNorm` and `nn.Conv2d` — no `nn.MultiheadAttention`,
+`nn.Linear`, `nn.LayerNorm` and `nn.Conv2d` - no `nn.MultiheadAttention`,
 no `nn.TransformerEncoderLayer`. The point is twofold:
 
 1. Make every piece of the architecture visible in one file (patch embed,
@@ -203,7 +203,7 @@ def _remap_torchvision_state_dict(tv_sd: dict[str, torch.Tensor]) -> dict[str, t
     Both implementations are the same architecture; only the key names
     differ. The qkv projection is already fused in torchvision
     (`in_proj_weight`/`in_proj_bias` of shape `(3D, D)` and `(3D,)`), so
-    nothing has to be reshaped — just renamed.
+    nothing has to be reshaped - just renamed.
     """
     out: dict[str, torch.Tensor] = OrderedDict()
     out["patch_embed.proj.weight"] = tv_sd["conv_proj.weight"]
@@ -265,7 +265,7 @@ def load_torchvision_vit_b16(
     leftover = set(missing) - allowed_missing
     if leftover or unexpected:
         raise RuntimeError(
-            f"state-dict mismatch — missing: {sorted(leftover)}, unexpected: {unexpected}"
+            f"state-dict mismatch - missing: {sorted(leftover)}, unexpected: {unexpected}"
         )
     return model
 

@@ -74,7 +74,7 @@ def main():
                         num_workers=args.num_workers)
 
     # Patch-TTA needs separate dataset views because the random crop happens
-    # inside __getitem__ — we can't just flip the tensor here.
+    # inside __getitem__ - we can't just flip the tensor here.
     patch_loaders: list[DataLoader] = []
     for _ in range(max(0, args.patch_tta)):
         ds = TissueDataset(
@@ -93,7 +93,7 @@ def main():
     model.load_state_dict(state)
     model.eval()
 
-    # Iterate all loaders in lockstep — shuffle=False everywhere so batches
+    # Iterate all loaders in lockstep - shuffle=False everywhere so batches
     # line up by index.
     patch_iters = [iter(pl) for pl in patch_loaders]
     rows = []

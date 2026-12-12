@@ -69,7 +69,7 @@ def main() -> None:
         bbox = _bbox_from_mask(mask)
 
         axes[row, 0].imshow(_overlay_mask(img, mask))
-        axes[row, 0].set_title(f"{name} — raw + mask")
+        axes[row, 0].set_title(f"{name} - raw + mask")
         axes[row, 0].axis("off")
 
         if bbox is not None:

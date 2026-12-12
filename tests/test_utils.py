@@ -1,4 +1,4 @@
-"""Tests for `src.utils` — label map, class weights, seeding."""
+"""Tests for `src.utils` - label map, class weights, seeding."""
 
 from __future__ import annotations
 

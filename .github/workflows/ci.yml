@@ -26,7 +26,7 @@ jobs:
           # CPU-only torch keeps the CI install <1 GiB and ~1 minute.
           pip install --index-url https://download.pytorch.org/whl/cpu torch torchvision
           pip install -r requirements.txt
-          pip install pytest ruff
+          pip install pytest ruff==0.17.7
 
       - name: Lint
         run: ruff check src tests scripts

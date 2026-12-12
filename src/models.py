@@ -2,12 +2,12 @@
 
 Three backbones are exposed:
 
-- `efficientnet_b0` — light convolutional baseline. Inductive bias for vision
+- `efficientnet_b0` - light convolutional baseline. Inductive bias for vision
   makes it competitive on small datasets like ours.
-- `vit_b_16` — Vision Transformer from `torchvision.models`. Less inductive
+- `vit_b_16` - Vision Transformer from `torchvision.models`. Less inductive
   bias, more parameters, but ImageNet-pretrained weights transfer surprisingly
   well even at this scale.
-- `vit_b_16_custom` — the same ViT-B/16 architecture re-implemented from
+- `vit_b_16_custom` - the same ViT-B/16 architecture re-implemented from
   scratch in `src/vit.py`, with a state-dict loader that pulls in
   torchvision's ImageNet weights. Same shape and same numerical behavior
   (logit parity within ~1e-5 in fp32); useful both as a sanity check on
@@ -46,7 +46,7 @@ def build_model(arch: Arch, num_classes: int = 4, pretrained: bool = True) -> nn
     if arch == "vit_b_16_custom":
         # Build the custom ViT with our num_classes from the start. The
         # weight loader skips the head if the shape doesn't match, so the
-        # classifier stays freshly initialized — same setup as the
+        # classifier stays freshly initialized - same setup as the
         # torchvision branch above.
         model = VisionTransformer(num_classes=num_classes)
         if pretrained:

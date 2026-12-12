@@ -4,7 +4,7 @@ target-version = "py310"
 
 [tool.ruff.lint]
 # E/F: pycodestyle/pyflakes essentials. I: import sorting.
-# W: extra style. UP: pyupgrade. Keep the set tight on purpose — this is a
+# W: extra style. UP: pyupgrade. Keep the set tight on purpose - this is a
 # small repo and over-aggressive linting just creates noise.
 select = ["E", "F", "I", "W", "UP"]
 ignore = [

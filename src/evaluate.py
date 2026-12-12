@@ -2,11 +2,11 @@
 
 Produces three artifacts in `--output-dir`:
 
-- `val_report.txt`  — sklearn classification report (per-class P/R/F1).
-- `confusion_matrix.png` — labelled confusion matrix.
-- `errors.csv`      — the held-out images that were misclassified, sorted by
+- `val_report.txt`  - sklearn classification report (per-class P/R/F1).
+- `confusion_matrix.png` - labelled confusion matrix.
+- `errors.csv`      - the held-out images that were misclassified, sorted by
                       the predicted-class probability (most confident
-                      mistakes first — usually the most diagnostic for
+                      mistakes first - usually the most diagnostic for
                       figuring out where the model is wrong).
 
 The split is regenerated from `--seed` and `--val-fraction` using the same

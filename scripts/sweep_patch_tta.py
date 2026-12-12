@@ -3,7 +3,7 @@
 Loads a checkpoint once, regenerates the same stratified val split used
 during training, and runs evaluation with K random in-bbox patches
 averaged in probability space alongside the deterministic bbox view.
-K=0 means "no patch TTA": one forward pass on the bbox crop only —
+K=0 means "no patch TTA": one forward pass on the bbox crop only -
 i.e. the headline number we report in the README. Increasing K should
 trade compute for variance reduction.
 
@@ -87,7 +87,7 @@ def main() -> None:
     model.load_state_dict(torch.load(args.checkpoint, map_location=device))
     model.eval()
 
-    # Bbox predictions (the K=0 baseline) — collect once.
+    # Bbox predictions (the K=0 baseline) - collect once.
     bbox_probs: list[torch.Tensor] = []
     targets: list[int] = []
     for images, labels in bbox_loader:

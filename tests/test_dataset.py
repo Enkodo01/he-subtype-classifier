@@ -1,4 +1,4 @@
-"""Tests for `src.dataset` — bbox crop, patch sampling, label cleanup."""
+"""Tests for `src.dataset` - bbox crop, patch sampling, label cleanup."""
 
 from __future__ import annotations
 

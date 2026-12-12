@@ -4,11 +4,11 @@ Each sample is a slide patch (`img_XXXX.png`) paired with a foreground mask
 (`mask_XXXX.png`) marking the cellular region. Two cropping strategies are
 supported:
 
-- `sampling="bbox"` — deterministic crop to the mask's bounding box (with
+- `sampling="bbox"` - deterministic crop to the mask's bounding box (with
   a small padding), then resize to `image_size × image_size`. This is the
   baseline and is what we use for validation/test no matter how the model
   was trained.
-- `sampling="patches"` — at training time, randomly crop an
+- `sampling="patches"` - at training time, randomly crop an
   `image_size × image_size` window from inside the mask bbox at the
   *native* resolution. The model sees pixel-level cell features rather
   than a downsampled view of the whole region, and a slide is seen
@@ -183,7 +183,7 @@ class RepeatedDataset(Dataset):
     in-bbox crop happens inside __getitem__, so visiting the same index
     twice gives two different patches of the same slide. Wrapping the
     train Subset in `RepeatedDataset(k=K)` means we see K different
-    patches per slide per epoch — a simple way to crank up the effective
+    patches per slide per epoch - a simple way to crank up the effective
     dataset size without changing training-loop or sampler code.
     """
 
