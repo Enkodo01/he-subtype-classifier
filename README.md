@@ -31,7 +31,7 @@ dataset/
 | HER2+ | 150 |
 | Triple negative | 69 |
 
-The images are about 1200 × 1000 px. Each comes with a mask of the tissue region, which is sparse: about 1% of the image, and 7% of the bounding box of the mask. No two images are duplicates (checked with a perceptual hash over all pairs).
+Most images are 1024 px wide and about 1100 px high, and the largest reach 3914 × 4233 px. Each comes with a mask of the tissue region, which is sparse: a median of 1% of the image, and about 6% of the bounding box of the mask. No two images are duplicates (checked with a perceptual hash over all pairs).
 
 ![Three views of the same image](docs/figures/samples.png)
 
@@ -45,9 +45,9 @@ The images are about 1200 × 1000 px. Each comes with a mask of the tissue regio
 | `vit_b_16` | torchvision | 86.6M | 224 × 224 |
 | `vit_b_16_custom` | [`src/vit.py`](src/vit.py) | 86.6M | 224 × 224 |
 
-All three start from ImageNet-1k weights, with a new 4-class linear head. The custom ViT-B/16 is a single file of about 250 lines: patch embedding, 12 pre-norm transformer blocks with multi-head attention written out by hand (no `nn.MultiheadAttention`), and a class-token head. Its parameters have the same shapes as torchvision's, so the ImageNet weights load through a key mapping, and [`tests/test_vit.py`](tests/test_vit.py) checks that both models give the same logits within 1e-4 in float32. Having the model as plain code makes attention maps or partial fine-tuning simple edits.
+All three start from ImageNet-1k weights, with a new 4-class linear head. The custom ViT-B/16 is a single file of under 300 lines: patch embedding, 12 pre-norm transformer blocks with multi-head attention written out by hand (no `nn.MultiheadAttention`), and a class-token head. Its parameters have the same shapes as torchvision's, so the ImageNet weights load through a key mapping, and [`tests/test_vit.py`](tests/test_vit.py) checks that both models give the same logits within 1e-4 in float32. Having the model as plain code makes attention maps or partial fine-tuning simple edits.
 
-Training: AdamW (lr 1e-4, weight decay 1e-4), cosine schedule, gradient clipping at 1.0, cross-entropy weighted by the inverse class frequency, and early stopping with a patience of 5 epochs on the validation macro-F1.
+Training: AdamW (lr 1e-4, weight decay 1e-4), cosine schedule, gradient clipping at 1.0, cross-entropy weighted by the inverse class frequency, and early stopping on the validation macro-F1 (patience 5 by default; the settings of each run are in `results/*/config.json`).
 
 ## Results
 
@@ -81,7 +81,7 @@ The comparisons below were all run on one stratified 80/20 split (seed 42, 117 v
 
 ![Training curves of the five runs](docs/figures/training_curves.png)
 
-- **EfficientNet-B0 is ahead of both ViTs by about 10 points.** With about 460 training images, the locality bias of a CNN is hard to beat for a transformer with 16 times more parameters and no histopathology pretraining.
+- **EfficientNet-B0 is ahead of both ViTs by about 10 points, but the comparison is not fair.** The ViTs had shorter schedules (8 and 12 epochs against 20), and the torchvision ViT reached its best validation score at its 7th epoch of 8, still improving: it is probably undertrained. A CNN's locality bias may help with about 460 training images, but this run does not show it.
 - **The two ViTs score the same**, but they were not trained with the same settings (learning rate 1e-4 and an 8-epoch schedule for torchvision's, 5e-5 and 12 epochs for the custom one), so this does not test the implementation. The logit test does.
 - **Random patches are worse than bounding-box crops** (0.31 against 0.42), and seeing two patches per image per epoch does not help (0.30). A 224 px patch at full resolution keeps the cells but loses the arrangement of the tissue over the whole region (glandular or trabecular patterns, which vary between subtypes), while the bounding-box crop is downsampled but keeps it.
 - The validation curves peak early: the best epoch of EfficientNet-B0 is the 3rd, after which validation F1 falls back to about 0.30 while the training loss keeps going down.
@@ -95,7 +95,7 @@ Per class, for the best EfficientNet-B0 ([`results/efficientnet_b0/`](results/ef
 | HER2+ | 0.389 | 0.467 | 0.424 | 30 |
 | Triple negative | 0.263 | 0.357 | 0.303 | 14 |
 
-Triple negative, the smallest class, is the hardest. Most of its errors go to the two Luminal classes rather than to HER2+.
+Triple negative, the smallest class, is the hardest; its 9 errors are spread evenly over the three other classes.
 
 ![Confusion matrix of EfficientNet-B0](results/efficientnet_b0/confusion_matrix.png)
 
@@ -137,17 +137,21 @@ pip install -r requirements.txt
 
 # Held-out estimate: EfficientNet-B0 on 5 splits with a test set
 for s in 0 1 2 3 4; do
-  python -m src.train --arch efficientnet_b0 --seed $s --test-fraction 0.2 --output-dir runs/split_seed$s
+  python -m src.train --device cpu --arch efficientnet_b0 --seed $s --test-fraction 0.2 --output-dir runs/split_seed$s
 done
 python scripts/summarize_splits.py runs/split_seed* --out results/splits
 
 # Comparison on the seed 42 validation split, with the settings of results/*/config.json
-# (the epoch count also sets the length of the cosine schedule; early stopping ends runs sooner)
-python -m src.train --arch efficientnet_b0                                          --epochs 20 --output-dir runs/efficientnet_b0
-python -m src.train --arch efficientnet_b0 --sampling patches                       --epochs 12 --output-dir runs/efficientnet_b0_patches
-python -m src.train --arch efficientnet_b0 --sampling patches --patches-per-epoch 2 --epochs 8  --output-dir runs/efficientnet_b0_patches_k2
-python -m src.train --arch vit_b_16                                                 --epochs 8  --output-dir runs/vit_b_16
-python -m src.train --arch vit_b_16_custom                                          --epochs 12 --lr 5e-5 --output-dir runs/vit_b_16_custom
+# (the epoch count also sets the length of the cosine schedule; early stopping ends runs sooner.
+#  The EfficientNet-B0 and custom ViT runs were stopped by hand 3 epochs after their best epoch.)
+python -m src.train --device cpu --arch efficientnet_b0 --epochs 20 --patience 5 --output-dir runs/efficientnet_b0
+python -m src.train --device cpu --arch efficientnet_b0 --sampling patches --epochs 12 --patience 3 \
+    --output-dir runs/efficientnet_b0_patches
+python -m src.train --device cpu --arch efficientnet_b0 --sampling patches --patches-per-epoch 2 \
+    --epochs 8 --patience 4 --output-dir runs/efficientnet_b0_patches_k2
+python -m src.train --device cpu --arch vit_b_16 --epochs 8 --patience 3 --output-dir runs/vit_b_16
+python -m src.train --device cpu --arch vit_b_16_custom --epochs 12 --lr 5e-5 --patience 8 \
+    --output-dir runs/vit_b_16_custom
 
 # Confusion matrix, per-class report and worst errors
 python -m src.evaluate --arch efficientnet_b0 --checkpoint runs/efficientnet_b0/best.pth \
