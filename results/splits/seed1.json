@@ -1,0 +1,11 @@
+{
+  "seed": 1,
+  "n_train": 348,
+  "n_val": 116,
+  "n_test": 117,
+  "best_epoch": 5,
+  "epochs_run": 10,
+  "val_macro_f1": 0.3004396733595227,
+  "test_macro_f1": 0.41991951710261566,
+  "test_accuracy": 0.4358974358974359
+}

@@ -4,11 +4,15 @@ Stratified 80/20 split, class-weighted cross-entropy, cosine LR schedule,
 early stopping on validation macro-F1. Saves the best checkpoint and a JSON
 log of per-epoch metrics.
 
+Early stopping picks the best epoch on the validation split, so the validation
+score of the best checkpoint is optimistic. With --test-fraction, a stratified
+test split is held out first and the best checkpoint is scored on it once.
+
 The `--sampling` flag selects how the training images are cropped from the
 mask region:
 
-- `bbox`   — deterministic crop to the mask bbox, then resize to 224 (baseline).
-- `patches` — random 224×224 crop inside the mask bbox at native resolution
+- `bbox`   - deterministic crop to the mask bbox, then resize to 224 (baseline).
+- `patches` - random 224×224 crop inside the mask bbox at native resolution
               (foreground-aware augmentation).
 
 The validation view always uses `bbox` so the held-out score is comparable
@@ -67,6 +71,9 @@ def parse_args() -> argparse.Namespace:
     p.add_argument("--patience", type=int, default=5,
                    help="early-stop after N epochs without F1 improvement")
     p.add_argument("--val-fraction", type=float, default=0.2)
+    p.add_argument("--test-fraction", type=float, default=0.0,
+                   help="fraction held out as a test split, used neither for "
+                        "training nor for early stopping (0 = no test split)")
     p.add_argument("--num-workers", type=int, default=2)
     p.add_argument("--seed", type=int, default=42)
     p.add_argument("--device", default="auto",
@@ -85,6 +92,19 @@ def stratified_split(all_labels: list[int], val_fraction: float, seed: int):
         random_state=seed,
     )
     return train_idx.tolist(), val_idx.tolist()
+
+
+def make_splits(all_labels: list[int], val_fraction: float, test_fraction: float, seed: int):
+    """Stratified train/val/test indices. The test split is drawn first; with
+    test_fraction=0 the train/val split is the plain stratified 80/20 one."""
+    rest = list(range(len(all_labels)))
+    test_idx: list[int] = []
+    if test_fraction > 0:
+        rest, test_idx = train_test_split(rest, test_size=test_fraction,
+                                          stratify=all_labels, random_state=seed)
+    rel_train, rel_val = stratified_split([all_labels[i] for i in rest],
+                                          val_fraction / (1 - test_fraction), seed)
+    return [rest[i] for i in rel_train], [rest[i] for i in rel_val], list(test_idx)
 
 
 def run_epoch(model, loader, criterion, optimizer, device, train: bool, grad_clip: float = 0.0):
@@ -143,7 +163,8 @@ def main():
                              sampling="bbox")
 
     all_labels = base_train.labels()
-    train_idx, val_idx = stratified_split(all_labels, args.val_fraction, args.seed)
+    train_idx, val_idx, test_idx = make_splits(all_labels, args.val_fraction,
+                                               args.test_fraction, args.seed)
     train_ds = Subset(base_train, train_idx)
     if args.patches_per_epoch > 1:
         if args.sampling != "patches":
@@ -152,7 +173,7 @@ def main():
         train_ds = RepeatedDataset(train_ds, k=args.patches_per_epoch)
     val_ds = Subset(base_val, val_idx)
     print(f"train: {len(train_ds)} (K={args.patches_per_epoch} patches/slide) "
-          f"| val: {len(val_ds)}")
+          f"| val: {len(val_ds)} | test: {len(test_idx)}")
 
     train_loader = DataLoader(train_ds, batch_size=args.batch_size, shuffle=True,
                               num_workers=args.num_workers, pin_memory=False)
@@ -211,11 +232,28 @@ def main():
     report = classification_report(va["targets"], va["preds"],
                                    labels=[0, 1, 2, 3],
                                    target_names=target_names, digits=4)
-    print("\nBest model — validation report:\n" + report)
+    print("\nBest model - validation report:\n" + report)
     with open(output_dir / "val_report.txt", "w") as f:
         f.write(report)
 
     print(f"\nbest val macro-F1: {best_f1:.4f}")
+
+    if test_idx:
+        test_loader = DataLoader(Subset(base_val, test_idx), batch_size=args.batch_size,
+                                 shuffle=False, num_workers=args.num_workers)
+        te = run_epoch(model, test_loader, criterion, optimizer, device, train=False)
+        best_epoch = max(history, key=lambda h: h["val_f1"])["epoch"]
+        summary = {
+            "seed": args.seed,
+            "n_train": len(train_idx), "n_val": len(val_idx), "n_test": len(test_idx),
+            "best_epoch": best_epoch, "epochs_run": len(history),
+            "val_macro_f1": best_f1,
+            "test_macro_f1": te["f1_macro"],
+            "test_accuracy": float(np.mean(np.array(te["preds"]) == np.array(te["targets"]))),
+        }
+        with open(output_dir / "test_summary.json", "w") as f:
+            json.dump(summary, f, indent=2)
+        print(f"test macro-F1: {te['f1_macro']:.4f} (n={len(test_idx)})")
     print(f"artifacts: {output_dir}/")
 
 
