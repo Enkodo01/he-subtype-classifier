@@ -5,7 +5,7 @@
 Predicting the molecular subtype of a breast cancer (Luminal A, Luminal B, HER2+ or triple negative) from a hematoxylin and eosin (H&E) image of the tissue, on the 581 labelled images of a course challenge. The repository compares EfficientNet-B0 and ViT-B/16 fine-tuned from ImageNet, two ways of cropping the tissue, and a ViT-B/16 written from scratch in [`src/vit.py`](src/vit.py) that gives the same logits as torchvision's.
 
 - The task is hard with this little data. On 5 random splits with a test set held out from training and model selection, EfficientNet-B0 reaches a macro-F1 of 0.32 ± 0.07, against 0.25 by chance, and between 0.25 and 0.42 depending on the split.
-- On a single validation split, EfficientNet-B0 (0.42 macro-F1) is ahead of both ViT-B/16 (0.32). This split was also used for early stopping, and 0.42 is at the top of the range above, so these scores are optimistic.
+- On a single validation split, EfficientNet-B0 (0.42 macro-F1) is ahead of both ViT-B/16 (0.32), which had shorter schedules. This split was also used for early stopping, and 0.42 is at the top of the range above, so these scores are optimistic.
 - Cropping each image to the bounding box of its tissue mask works better than training on random patches of the tissue at full resolution (0.42 against 0.31), and averaging the predictions of extra patches at test time does not close the gap.
 
 ## Data
