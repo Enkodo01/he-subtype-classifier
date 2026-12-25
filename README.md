@@ -2,11 +2,11 @@
 
 [![ci](https://github.com/Enkodo01/he-subtype-classifier/actions/workflows/ci.yml/badge.svg)](https://github.com/Enkodo01/he-subtype-classifier/actions/workflows/ci.yml)
 
-Predicting the molecular subtype of a breast cancer (Luminal A, Luminal B, HER2+ or triple negative) from a hematoxylin and eosin (H&E) image of the tissue, on the 581 labelled images of a course challenge. The repository compares EfficientNet-B0 and ViT-B/16 fine-tuned from ImageNet, two ways of cropping the tissue, and a ViT-B/16 written from scratch in [`src/vit.py`](src/vit.py) that gives the same logits as torchvision's.
+Predicting the molecular subtype of a breast cancer (Luminal A, Luminal B, HER2+ or triple negative) from a hematoxylin and eosin (H&E) image of the tissue, on the 581 labelled images of a course challenge. The repository compares EfficientNet-B0 and ViT-B/16 fine-tuned from ImageNet, two ways of cropping the tissue, and a ViT-B/16 written by hand in [`src/vit.py`](src/vit.py) that gives the same logits as torchvision's when both load the same weights.
 
-- The task is hard with this little data. On 5 random splits with a test set held out from training and model selection, EfficientNet-B0 reaches a macro-F1 of 0.32 ± 0.07, against 0.25 by chance, and between 0.25 and 0.42 depending on the split.
-- On a single validation split, EfficientNet-B0 (0.42 macro-F1) is ahead of both ViT-B/16 (0.32), which had shorter schedules. This split was also used for early stopping, and 0.42 is at the top of the range above, so these scores are optimistic.
-- Cropping each image to the bounding box of its tissue mask works better than training on random patches of the tissue at full resolution (0.42 against 0.31), and averaging the predictions of extra patches at test time does not close the gap.
+- The task is hard with this little data. On 5 random splits with a test set held out from training and early stopping, EfficientNet-B0 reaches a macro-F1 of 0.32 ± 0.07, against 0.24 for random guessing, and between 0.25 and 0.42 depending on the split. Its accuracy (0.34) is no better than always predicting the largest class (0.35).
+- On a single validation split with one seed, EfficientNet-B0 (0.42 macro-F1) is ahead of both ViT-B/16 (0.32), which had shorter schedules. This split was also used for early stopping, and 0.42 is at the top of the range above, so these scores are optimistic.
+- On the same split, training on the bounding box of the mask scores higher than training on random patches at full resolution (0.42 against 0.31). Validation uses bounding-box crops, which favours the first, but averaging patches at test time does not close the gap either (0.34).
 
 ## Data
 
@@ -17,12 +17,12 @@ dataset/
 ├── train_labels.csv          # sample_index,label
 ├── train_data/
 │   ├── img_0000.png          # H&E image (RGB)
-│   ├── mask_0000.png         # binary mask of the tissue region
+│   ├── mask_0000.png         # binary mask of the regions of interest
 │   └── ...
 └── test_data/                # unlabelled images and masks, for the challenge submission
 ```
 
-`train_labels.csv` has 691 rows, but 110 of them point to an image that is missing from `train_data/`; the loader drops them. The 581 remaining images are moderately imbalanced:
+`train_labels.csv` has 691 rows. 110 images of the release were corrupted on purpose. I deleted them before training, and the loader drops their label rows. The 581 remaining images are moderately imbalanced:
 
 | Class | Images |
 |---|---:|
@@ -31,23 +31,23 @@ dataset/
 | HER2+ | 150 |
 | Triple negative | 69 |
 
-Most images are 1024 px wide and about 1100 px high, and the largest reach 3914 × 4233 px. Each comes with a mask of the tissue region, which is sparse: a median of 1% of the image, and about 6% of the bounding box of the mask. No two images are duplicates (checked with a perceptual hash over all pairs).
+Most images are 1024 px wide and about 1100 px high, and the largest reach 3914 × 4233 px. Each comes with a mask of regions of interest, which usually covers only part of the tissue: a median of 1% of the image, and about 6% of the bounding box of the mask. No two images are duplicates (checked with a perceptual hash over all pairs). The labels have no patient or slide identifier, so images of one patient may be on both sides of a split, which would make the scores optimistic.
 
 ![Three views of the same image](docs/figures/samples.png)
 
-*Each row: the image with its mask, the crop to the bounding box of the mask (`--sampling bbox`), and a random patch inside that box at full resolution (`--sampling patches`).*
+*Each row: the image with its mask, the crop to the bounding box of the mask (`--sampling bbox`), and a random patch inside that box at full resolution (`--sampling patches`). The crop is resized to 224 × 224 without keeping its aspect ratio, and when the box is smaller than 224 px the patch falls back to the crop (last row).*
 
 ## Models
 
 | Model | Source | Parameters | Input |
 |---|---|---:|---|
-| `efficientnet_b0` | torchvision | 5.3M | 224 × 224 |
-| `vit_b_16` | torchvision | 86.6M | 224 × 224 |
-| `vit_b_16_custom` | [`src/vit.py`](src/vit.py) | 86.6M | 224 × 224 |
+| `efficientnet_b0` | torchvision | 4.0M | 224 × 224 |
+| `vit_b_16` | torchvision | 85.8M | 224 × 224 |
+| `vit_b_16_custom` | [`src/vit.py`](src/vit.py) | 85.8M | 224 × 224 |
 
-All three start from ImageNet-1k weights, with a new 4-class linear head. The custom ViT-B/16 is a single file of under 300 lines: patch embedding, 12 pre-norm transformer blocks with multi-head attention written out by hand (no `nn.MultiheadAttention`), and a class-token head. Its parameters have the same shapes as torchvision's, so the ImageNet weights load through a key mapping, and [`tests/test_vit.py`](tests/test_vit.py) checks that both models give the same logits within 1e-4 in float32. Having the model as plain code makes attention maps or partial fine-tuning simple edits.
+All three start from ImageNet-1k weights, with a new 4-class linear head (parameter counts include it). The custom ViT-B/16 is a single file of under 300 lines: patch embedding, 12 pre-norm transformer blocks with multi-head attention written out by hand (no `nn.MultiheadAttention`), and a class-token head. Its parameters have the same shapes as torchvision's, so the ImageNet weights load through a key mapping, and [`tests/test_vit.py`](tests/test_vit.py) checks that both models give the same logits within 1e-4 in float32, with random noise added to every parameter. Having the model as plain code makes attention maps or partial fine-tuning simple edits.
 
-Training: AdamW (lr 1e-4, weight decay 1e-4), cosine schedule, gradient clipping at 1.0, cross-entropy weighted by the inverse class frequency, and early stopping on the validation macro-F1 (patience 5 by default; the settings of each run are in `results/*/config.json`).
+Training: AdamW (lr 1e-4, weight decay 1e-4), cosine schedule, gradient clipping at 1.0, cross-entropy weighted by the inverse class frequency, and early stopping on the validation macro-F1 (patience 5 by default; the settings of each run are in `results/*/config.json`). The `efficientnet_b0` and `vit_b_16` runs predate the `--sampling` option and used bounding-box crops.
 
 ## Results
 
@@ -66,6 +66,8 @@ Each split keeps 20% of the images as a test set (117 images), stratified by cla
 
 - The test macro-F1 varies from 0.25 to 0.42 between splits of the same data: with 117 test images, one split says little, and the 0.42 of the comparison below is within this range.
 - The validation score of the chosen checkpoint (0.32 on average) is no better a guide: it is higher than the test score in 3 splits of 5 and lower in 2.
+- On the same test sets, always predicting Luminal B gives an accuracy of 0.350 and a macro-F1 of 0.130, and uniform random guessing about 0.25 and 0.24. The gain in macro-F1 over random guessing is small for 5 splits (one-sample t-test against 0.24: p = 0.06). The accuracy is no better than the majority class, probably because the weighted loss trades accuracy for macro-F1.
+- The seed sets both the split and the initialisation, and the 5 test sets overlap, so the ± is a spread over splits, not a standard error.
 
 ### Comparison on one validation split
 
@@ -81,9 +83,9 @@ The comparisons below were all run on one stratified 80/20 split (seed 42, 117 v
 
 ![Training curves of the five runs](docs/figures/training_curves.png)
 
-- **EfficientNet-B0 is ahead of both ViTs by about 10 points, but the comparison is not fair.** The ViTs had shorter schedules (8 and 12 epochs against 20), and the torchvision ViT reached its best validation score at its 7th epoch of 8, still improving: it is probably undertrained. A CNN's locality bias may help with about 460 training images, but this run does not show it.
+- **EfficientNet-B0 is ahead of both ViTs by about 10 points, but the comparison is not fair.** The ViTs had shorter cosine schedules (8 and 12 epochs against 20), and the custom one a lower learning rate. EfficientNet-B0 and the custom ViT were stopped by hand after 6 and 8 epochs, while torchvision's ran its full 8. It improved slowly until its 7th epoch, so it may be undertrained. A CNN's locality bias may help with about 460 training images, but these runs do not show it.
 - **The two ViTs score the same**, but they were not trained with the same settings (learning rate 1e-4 and an 8-epoch schedule for torchvision's, 5e-5 and 12 epochs for the custom one), so this does not test the implementation. The logit test does.
-- **Random patches are worse than bounding-box crops** (0.31 against 0.42), and seeing two patches per image per epoch does not help (0.30). A 224 px patch at full resolution keeps the cells but loses the arrangement of the tissue over the whole region (glandular or trabecular patterns, which vary between subtypes), while the bounding-box crop is downsampled but keeps it.
+- **The models trained on random patches score lower** (0.31 against 0.42), and seeing two patches per image per epoch does not help (0.30). Validation always uses the bounding-box crop, an input these models were not trained on, which may explain part of the gap. A 224 px patch also loses the arrangement of the tissue over the region (glandular or trabecular patterns, which vary between subtypes). These runs do not separate the two effects.
 - The validation curves peak early: the best epoch of EfficientNet-B0 is the 3rd, after which validation F1 falls back to about 0.30 while the training loss keeps going down.
 
 Per class, for the best EfficientNet-B0 ([`results/efficientnet_b0/`](results/efficientnet_b0/)):
@@ -121,19 +123,22 @@ For the model trained on bounding boxes, any patch makes things worse: patches a
 ## Design choices
 
 - **Class-weighted loss rather than oversampling.** With about 460 training images, oversampling shows the same few triple-negative images many times per epoch, which favours overfitting. Weighting the loss keeps one pass over each image per epoch.
-- **Crop to the mask, not mask the pixels.** The tissue covers about 1% of each image, so the crop removes the empty background before the resize to 224 px. The mask is sparse even inside its box, so it is only used to locate the tissue.
+- **Crop to the mask, not mask the pixels.** The regions of interest cover a median of 1% of each image. The crop keeps their bounding box before the resize to 224 px, which removes the background and also the tissue outside the box. The mask is sparse even inside its box, so it is only used to locate the regions.
 - **Training on CPU.** On Apple Silicon (PyTorch 2.8), MPS gave NaN losses with the class-weighted loss even with gradient clipping. CUDA works with `--device cuda`.
 
 ## Next steps
 
 - A ViT pretrained on histopathology (UNI, PathDino, HIPT) instead of ImageNet.
 - Multiple-instance learning: attention pooling over many patches of an image instead of a single view.
-- Cross-validation for every model, not only the reference EfficientNet-B0.
+- Repeated splits and several seeds for every model, not only the reference EfficientNet-B0.
+- An evaluation of the patch models on averaged patches alone, without the bounding-box view.
 
 ## Reproducing the results
 
 ```bash
 pip install -r requirements.txt
+# On macOS, if the download of the ImageNet weights fails with a certificate error,
+# run the Install Certificates.command script that comes with python.org builds.
 
 # Held-out estimate: EfficientNet-B0 on 5 splits with a test set
 for s in 0 1 2 3 4; do
@@ -166,7 +171,8 @@ python -m src.predict --arch efficientnet_b0 --checkpoint runs/efficientnet_b0/b
     --output submission_efficientnet.csv
 
 # Training curves
-python scripts/plot_history.py runs/*/history.json --out docs/figures/training_curves.png
+python scripts/plot_history.py runs/{efficientnet_b0,efficientnet_b0_patches,efficientnet_b0_patches_k2,vit_b_16,vit_b_16_custom}/history.json \
+    --out docs/figures/training_curves.png
 
 pytest -q
 ```

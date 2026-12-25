@@ -10,7 +10,7 @@ Three backbones are exposed:
 - `vit_b_16_custom` - the same ViT-B/16 architecture re-implemented from
   scratch in `src/vit.py`, with a state-dict loader that pulls in
   torchvision's ImageNet weights. Same shape and same numerical behavior
-  (logit parity within ~1e-5 in fp32); useful both as a sanity check on
+  (logit parity within 1e-4 in fp32); useful both as a sanity check on
   the implementation and as a starting point for experiments that need
   to touch the internals (attention probing, head pruning, etc.).
 

@@ -16,8 +16,8 @@ supported:
   augmentation). Falls back to the bbox crop when the bbox is smaller
   than `image_size`.
 
-The "best of both worlds" is to train with patches and evaluate with the
-deterministic bbox view, which is the recipe `train.py` exposes by default.
+`train.py` can train with patches, but always validates on the
+deterministic bbox view. Its default sampling is `bbox`.
 """
 
 import os
@@ -122,8 +122,8 @@ class TissueDataset(Dataset):
             if labels_file is None:
                 raise ValueError("labels_file is required when is_test=False")
             labels_df = pd.read_csv(labels_file)
-            # The released dataset has a few label rows with no matching image
-            # file; drop them so we don't silently substitute black images.
+            # The 110 images corrupted on purpose in the release were deleted from
+            # the image folder; drop their label rows.
             available = {
                 f for f in os.listdir(img_dir)
                 if f.startswith("img_") and f.endswith(".png")

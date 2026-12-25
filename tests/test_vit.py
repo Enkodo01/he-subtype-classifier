@@ -60,6 +60,11 @@ def test_torchvision_weight_loader_matches_torchvision_forward():
     """Identical weights → identical logits up to fp32 noise."""
     torch.manual_seed(0)
     tv = models.vit_b_16(weights=None).eval()  # no download in CI
+    # torchvision sets some parameters to constants (head, class token, LayerNorm,
+    # attention biases): add noise to all of them so that each one affects the logits.
+    with torch.no_grad():
+        for p in tv.parameters():
+            p.add_(0.05 * torch.randn_like(p))
     ours = VisionTransformer(num_classes=1000)
     load_torchvision_vit_b16(ours, tv.state_dict())
     ours.eval()
@@ -68,6 +73,7 @@ def test_torchvision_weight_loader_matches_torchvision_forward():
     with torch.no_grad():
         a = tv(x)
         b = ours(x)
+    assert a.abs().max() > 1e-2, "logits are all close to zero, the test would be vacuous"
     assert torch.allclose(a, b, atol=1e-4, rtol=1e-4), \
         f"max abs diff = {(a - b).abs().max().item():.2e}"
 

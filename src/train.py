@@ -27,7 +27,6 @@ Usage:
 
 import argparse
 import json
-import ssl
 from pathlib import Path
 
 import numpy as np
@@ -41,10 +40,6 @@ from torch.utils.data import DataLoader, Subset
 from .dataset import RepeatedDataset, TissueDataset, build_transforms
 from .models import build_model
 from .utils import class_weights, pick_device, set_seed
-
-# Some MPS/Mac setups choke on torchvision's weight download; this is a known
-# Python-on-macOS cert issue. Toggle it off when pulling pretrained weights.
-ssl._create_default_https_context = ssl._create_unverified_context
 
 
 def parse_args() -> argparse.Namespace:
