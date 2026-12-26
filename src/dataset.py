@@ -1,7 +1,7 @@
 """Dataset for the breast-cancer histopathology challenge.
 
 Each sample is a slide patch (`img_XXXX.png`) paired with a foreground mask
-(`mask_XXXX.png`) marking the cellular region. Two cropping strategies are
+(`mask_XXXX.png`) marking the regions of interest. Two cropping strategies are
 supported:
 
 - `sampling="bbox"` - deterministic crop to the mask's bounding box (with
